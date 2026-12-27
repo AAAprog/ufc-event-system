@@ -228,6 +228,21 @@ const EVENT_INFO = {
   9: { date: "2027-03-27T21:00", venue: "Jeddah Superdome", city: "Jeddah", price: 490 }
 };
 
+// The preview has no server, so its sample calendar moves forward in whole weeks
+// (weekdays and gaps stay the same) and the next fight is always 7 to 14 days away.
+(function keepCalendarAhead() {
+  const DAY = 864e5, list = Object.values(EVENT_INFO);
+  const first = Math.min(...list.map((e) => +new Date(e.date)));
+  const weeks = Math.ceil((Date.now() + 7 * DAY - first) / (7 * DAY));
+  if (weeks <= 0) return;
+  const two = (n) => String(n).padStart(2, "0");
+  list.forEach((e) => {
+    const d = new Date(e.date);
+    d.setDate(d.getDate() + weeks * 7);
+    e.date = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+  });
+})();
+
 // Prices are in Saudi riyals.
 function sar(n, decimals = 0) {
   return `SAR ${Number(n).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
