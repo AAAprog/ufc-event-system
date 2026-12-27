@@ -21,6 +21,14 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('No $ prices anywhere on home', !(await p.textContent('#screen-home')).includes('$'));
   check('Countdown is running', await p.$('#screen-home [data-cd]') !== null);
 
+  // The sample calendar must never show a fight that already happened
+  for (const day of ['2026-11-20', '2026-12-13', '2026-12-28', '2027-06-01', '2028-02-29']) {
+    const q = await b.newPage(); await q.clock.setFixedTime(new Date(`${day}T12:00:00`)); await q.goto(PAGE);
+    const r = await q.evaluate(() => { const d = Object.values(EVENT_INFO).map((e) => new Date(e.date)); return { first: (Math.min(...d) - Date.now()) / 864e5, saturday: d.every((x) => x.getDay() === 6) }; });
+    check(`Every event is upcoming on ${day}`, r.first >= 7 && (day < '2026-12-05' || r.first <= 14.1) && r.saturday, `next in ${r.first.toFixed(1)} days`);
+    await q.close();
+  }
+
   // Sign in / register: centred form only
   await go('login'); await p.waitForTimeout(200);
   check('Sign-in page has no side panel', await p.$('#screen-login .auth-promo') === null);
